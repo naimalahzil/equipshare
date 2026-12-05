@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.dao.DataIntegrityViolationException;
 
 @RestControllerAdvice
 public class GestionErreurs {
@@ -23,5 +24,11 @@ public class GestionErreurs {
                 .map(f -> f.getField() + " : " + f.getDefaultMessage())
                 .collect(Collectors.joining(", "));
         return Map.of("message", details);
+    }
+    
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public Map<String, String> integrite(DataIntegrityViolationException e) {
+        return Map.of("message", "Opération impossible : cet élément est lié à d'autres données");
     }
 }
