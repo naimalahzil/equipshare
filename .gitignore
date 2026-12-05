@@ -22,3 +22,23 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+# Secrets
+.env
+application-local.yml
+
+# Backend (Maven / Eclipse)
+backend/target/
+backend/.classpath
+backend/.project
+backend/.settings/
+backend/.factorypath
+
+# Frontend (Angular / VS Code)
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
