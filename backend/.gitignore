@@ -34,3 +34,5 @@ build/
 
 bin/
 .env
+
+secret.properties
