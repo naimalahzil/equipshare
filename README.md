@@ -4,9 +4,6 @@ Gestion des équipements partagés d'une école d'ingénieurs : réservation d'�
 
 Projet intégrateur — Module *Frameworks de développement Web et JEE*
 **Stack** : Spring Boot 3 • Spring MVC • Spring Data JPA • Spring Security (JWT) • MySQL • Angular
-
-**Auteurs** : Prénom NOM, Prénom NOM
-
 ---
 
 ## Fonctionnalités
