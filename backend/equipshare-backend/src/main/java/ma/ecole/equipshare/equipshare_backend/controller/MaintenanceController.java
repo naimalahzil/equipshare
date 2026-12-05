@@ -13,7 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import ma.ecole.equipshare.equipshare_backend.entity.Maintenance;
 import ma.ecole.equipshare.equipshare_backend.repository.*;
-
+import ma.ecole.equipshare.equipshare_backend.service.ReservationService;
 @RestController
 @RequestMapping("/equipements/{id}/maintenances")
 @Transactional
@@ -31,12 +31,14 @@ public class MaintenanceController {
     private final MaintenanceRepository maintenances;
     private final EquipementRepository equipements;
     private final UtilisateurRepository utilisateurs;
-
+    private final ReservationService reservationService;
+    
     public MaintenanceController(MaintenanceRepository maintenances, EquipementRepository equipements,
-                                 UtilisateurRepository utilisateurs) {
+                                 UtilisateurRepository utilisateurs, ReservationService reservationService) {
         this.maintenances = maintenances;
         this.equipements = equipements;
         this.utilisateurs = utilisateurs;
+        this.reservationService = reservationService;
     }
 
     @GetMapping
@@ -59,6 +61,8 @@ public class MaintenanceController {
         m.setDateFin(s.dateFin());
         m.setMotif(s.motif());
         m.setCreePar(utilisateurs.findByEmail(auth.getName()).orElseThrow());
-        return Reponse.de(maintenances.save(m));
+        maintenances.save(m);
+        reservationService.annulerPourMaintenance(id, s.dateDebut(), s.dateFin(), m.getCreePar());
+        return Reponse.de(m);
     }
 }
