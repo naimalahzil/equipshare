@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -13,6 +13,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSortModule, Sort } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
+import { RouterLink } from '@angular/router';
 import {
   Observable, Subject, catchError, debounceTime, distinctUntilChanged, merge, of, switchMap, tap,
 } from 'rxjs';
@@ -49,13 +50,20 @@ const LIBELLES_STATUT: Record<StatutReservation, string> = {
 @Component({
   selector: 'app-reservations',
   imports: [
-    DatePipe, ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatSelectModule,
+    DatePipe, RouterLink, ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatSelectModule,
     MatIconModule, MatButtonModule, MatTableModule, MatSortModule, MatPaginatorModule,
     MatProgressBarModule,
   ],
   template: `
     <main class="page">
-      <h1>Réservations</h1>
+      <div class="entete">
+        <h1>Réservations</h1>
+        @if (peutReserver()) {
+          <a mat-flat-button routerLink="/reservations/nouvelle">
+            <mat-icon>add</mat-icon> Nouvelle réservation
+          </a>
+        }
+      </div>
 
       <div class="filtres">
         <mat-form-field appearance="outline" class="recherche">
@@ -152,7 +160,8 @@ const LIBELLES_STATUT: Record<StatutReservation, string> = {
   `,
   styles: `
     .page { padding: 1.5rem; }
-    h1 { margin: 0 0 1rem; }
+    .entete { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; }
+    h1 { margin: 0; }
     .filtres { display: flex; flex-wrap: wrap; gap: 1rem; }
     .recherche { flex: 1 1 14rem; }
     .tableau { overflow-x: auto; }
@@ -178,6 +187,8 @@ export class Reservations {
   private readonly dialog = inject(MatDialog);
   private readonly snack = inject(MatSnackBar);
 
+  // L'ADMIN ne réserve pas (moindre privilège) ; le backend l'impose aussi.
+  protected readonly peutReserver = computed(() => this.auth.hasRole('ETUDIANT', 'ENCADRANT', 'RESPONSABLE'));
   protected readonly statuts = Object.keys(LIBELLES_STATUT) as StatutReservation[];
   protected readonly colonnes = [
     'equipementNom', 'projetTitre', 'demandeurNom', 'debut', 'fin', 'objet', 'statut', 'actions',

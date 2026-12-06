@@ -21,6 +21,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/equipements/equipements').then((m) => m.Equipements),
       },
       {
+        path: 'reservations/nouvelle',
+        loadComponent: () => import('./features/reservations/reservation-form').then((m) => m.ReservationForm),
+      },
+      {
         path: 'reservations',
         loadComponent: () => import('./features/reservations/reservations').then((m) => m.Reservations),
       },

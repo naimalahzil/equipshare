@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { environment } from '../../../environments/environment';
 import {
-  Equipement, Laboratoire, Maintenance, Page, StatutEquipement, Utilisateur,
+  Disponibilite, Equipement, Laboratoire, Maintenance, Page, StatutEquipement, Utilisateur,
 } from '../models/models';
 
 export interface FiltresEquipements {
@@ -56,6 +56,10 @@ export class EquipementService {
   /** Réservé RESPONSABLE / ADMIN : alimente la liste du formulaire. */
   responsables() {
     return this.http.get<Utilisateur[]>(`${this.api}/equipements/responsables`);
+  }
+
+  disponibilites(id: number, date: string) {
+    return this.http.get<Disponibilite>(`${this.api}/equipements/${id}/disponibilites`, { params: { date } });
   }
 
   maintenances(id: number) {

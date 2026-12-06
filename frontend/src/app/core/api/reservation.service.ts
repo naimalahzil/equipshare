@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { environment } from '../../../environments/environment';
-import { Page, Reservation, StatutReservation } from '../models/models';
+import { Page, Reservation, SaisieReservation, StatutReservation } from '../models/models';
 
 export interface FiltresReservations {
   q: string;
@@ -29,6 +29,7 @@ export class ReservationService {
     return this.http.get<Page<Reservation>>(this.api, { params });
   }
 
+  creer(s: SaisieReservation) { return this.http.post<Reservation>(this.api, s); }
   validerEncadrant(id: number) { return this.http.patch<Reservation>(`${this.api}/${id}/valider-encadrant`, null); }
   confirmer(id: number) { return this.http.patch<Reservation>(`${this.api}/${id}/confirmer`, null); }
   refuser(id: number, motif: string) { return this.http.patch<Reservation>(`${this.api}/${id}/refuser`, { motif }); }
