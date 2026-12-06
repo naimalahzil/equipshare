@@ -9,7 +9,18 @@ export const routes: Routes = [
   {
     path: '',
     canActivate: [authGuard],
-    loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
+    loadComponent: () => import('./features/layout/shell').then((m) => m.Shell),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
+      },
+      {
+        path: 'equipements',
+        loadComponent: () => import('./features/equipements/equipements').then((m) => m.Equipements),
+      },
+    ],
   },
   { path: '**', redirectTo: '' },
 ];

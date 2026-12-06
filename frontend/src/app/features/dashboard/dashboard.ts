@@ -1,16 +1,13 @@
 import { Component, inject } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
 import { AuthService } from '../../core/auth/auth.service';
 
-// Page provisoire : confirme que la connexion et le profil fonctionnent.
+// Page provisoire : les indicateurs et graphiques viendront à l'étape dashboard.
 @Component({
   selector: 'app-dashboard',
-  imports: [MatButtonModule],
   template: `
-    <main style="padding: 2rem; max-width: 40rem">
+    <main style="padding: 1.5rem">
       <h1>Bonjour {{ auth.profil()?.prenom }}</h1>
-      <p>Connecté en tant que {{ auth.profil()?.role }} ({{ auth.profil()?.email }}).</p>
-      <button mat-stroked-button (click)="auth.logout()">Se déconnecter</button>
+      <p>Votre tableau de bord arrive bientôt.</p>
     </main>
   `,
 })
