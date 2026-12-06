@@ -17,6 +17,7 @@ interface Entree { libelle: string; lien: string; icone: string; roles?: Role[];
 const MENU: Entree[] = [
   { libelle: 'Tableau de bord', lien: '/', icone: 'dashboard' },
   { libelle: 'Équipements', lien: '/equipements', icone: 'precision_manufacturing' },
+  { libelle: 'Projets', lien: '/projets', icone: 'folder_open' },
 ];
 
 const LIBELLES_ROLE: Record<Role, string> = {
