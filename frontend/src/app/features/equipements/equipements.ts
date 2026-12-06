@@ -1,20 +1,27 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSortModule, Sort } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import {
   Subject, catchError, debounceTime, distinctUntilChanged, merge, of, switchMap, tap,
 } from 'rxjs';
 import { EquipementService } from '../../core/api/equipement.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { messageErreur } from '../../core/http/error-message';
 import { Equipement, Laboratoire, StatutEquipement } from '../../core/models/models';
+import { ConfirmDialog } from '../../shared/confirm-dialog';
+import { EquipementForm } from './equipement-form';
+import { MaintenanceDialog } from './maintenance-dialog';
 
 const LIBELLES_STATUT: Record<StatutEquipement, string> = {
   DISPONIBLE: 'Disponible',
@@ -26,11 +33,18 @@ const LIBELLES_STATUT: Record<StatutEquipement, string> = {
   selector: 'app-equipements',
   imports: [
     ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatIconModule,
-    MatTableModule, MatSortModule, MatPaginatorModule, MatProgressBarModule,
+    MatButtonModule, MatTableModule, MatSortModule, MatPaginatorModule, MatProgressBarModule,
   ],
   template: `
     <main class="page">
-      <h1>Équipements</h1>
+      <div class="entete">
+        <h1>Équipements</h1>
+        @if (peutGerer()) {
+          <button mat-flat-button (click)="ouvrirFormulaire()">
+            <mat-icon>add</mat-icon> Ajouter un équipement
+          </button>
+        }
+      </div>
 
       <div class="filtres">
         <mat-form-field appearance="outline" class="recherche">
@@ -82,7 +96,7 @@ const LIBELLES_STATUT: Record<StatutEquipement, string> = {
           <ng-container matColumnDef="statut">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>Statut</th>
             <td mat-cell *matCellDef="let e">
-              <span class="statut" [class]="'statut ' + e.statut">{{ libelleStatut(e.statut) }}</span>
+              <span [class]="'statut ' + e.statut">{{ libelleStatut(e.statut) }}</span>
             </td>
           </ng-container>
           <ng-container matColumnDef="dureeMaxHeures">
@@ -93,9 +107,26 @@ const LIBELLES_STATUT: Record<StatutEquipement, string> = {
             <th mat-header-cell *matHeaderCellDef>Responsable</th>
             <td mat-cell *matCellDef="let e">{{ e.responsableNom }}</td>
           </ng-container>
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef>Actions</th>
+            <td mat-cell *matCellDef="let e" class="actions">
+              <button mat-icon-button (click)="ouvrirFormulaire(e)"
+                      [attr.aria-label]="'Modifier ' + e.nom" title="Modifier">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button mat-icon-button (click)="ouvrirMaintenance(e)"
+                      [attr.aria-label]="'Planifier une maintenance pour ' + e.nom" title="Maintenance">
+                <mat-icon>build</mat-icon>
+              </button>
+              <button mat-icon-button (click)="supprimer(e)"
+                      [attr.aria-label]="'Supprimer ' + e.nom" title="Supprimer">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </td>
+          </ng-container>
 
-          <tr mat-header-row *matHeaderRowDef="colonnes"></tr>
-          <tr mat-row *matRowDef="let row; columns: colonnes"></tr>
+          <tr mat-header-row *matHeaderRowDef="colonnes()"></tr>
+          <tr mat-row *matRowDef="let row; columns: colonnes()"></tr>
         </table>
 
         @if (!chargement() && !erreur() && donnees().length === 0) {
@@ -109,10 +140,12 @@ const LIBELLES_STATUT: Record<StatutEquipement, string> = {
   `,
   styles: `
     .page { padding: 1.5rem; }
-    h1 { margin: 0 0 1rem; }
+    .entete { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; }
+    h1 { margin: 0; }
     .filtres { display: flex; flex-wrap: wrap; gap: 1rem; }
     .recherche { flex: 1 1 16rem; }
     .tableau { overflow-x: auto; }
+    .actions { white-space: nowrap; }
     .vide { text-align: center; padding: 2rem 1rem; opacity: .7; }
     .erreur { color: #b3261e; }
     .statut { padding: .15rem .6rem; border-radius: 1rem; font-size: .8125rem; white-space: nowrap; }
@@ -123,11 +156,17 @@ const LIBELLES_STATUT: Record<StatutEquipement, string> = {
 })
 export class Equipements {
   private readonly service = inject(EquipementService);
+  private readonly auth = inject(AuthService);
+  private readonly dialog = inject(MatDialog);
+  private readonly snack = inject(MatSnackBar);
 
   protected readonly statuts: StatutEquipement[] = ['DISPONIBLE', 'EN_MAINTENANCE', 'HORS_SERVICE'];
-  protected readonly colonnes = [
-    'nom', 'reference', 'laboratoireNom', 'statut', 'dureeMaxHeures', 'responsableNom',
-  ];
+  // Les boutons sont un confort : le backend refuse de toute façon les rôles non autorisés.
+  protected readonly peutGerer = computed(() => this.auth.hasRole('RESPONSABLE', 'ADMIN'));
+  protected readonly colonnes = computed(() => {
+    const base = ['nom', 'reference', 'laboratoireNom', 'statut', 'dureeMaxHeures', 'responsableNom'];
+    return this.peutGerer() ? [...base, 'actions'] : base;
+  });
 
   protected readonly recherche = new FormControl('', { nonNullable: true });
   protected readonly statut = new FormControl<StatutEquipement | ''>('', { nonNullable: true });
@@ -192,5 +231,48 @@ export class Equipements {
     this.pageIndex = e.pageIndex;
     this.taille = e.pageSize;
     this.declencheur.next();
+  }
+
+  protected ouvrirFormulaire(e?: Equipement) {
+    this.dialog
+      .open<EquipementForm, Equipement | null, boolean>(EquipementForm, {
+        data: e ?? null, width: '640px', maxWidth: '95vw',
+      })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (!ok) return;
+        this.snack.open(e ? 'Équipement modifié.' : 'Équipement ajouté.', 'OK', { duration: 3000 });
+        this.declencheur.next();
+      });
+  }
+
+  protected ouvrirMaintenance(e: Equipement) {
+    this.dialog
+      .open(MaintenanceDialog, { data: e, width: '600px', maxWidth: '95vw' })
+      .afterClosed()
+      .subscribe(() => this.declencheur.next()); // le statut peut avoir changé
+  }
+
+  protected supprimer(e: Equipement) {
+    this.dialog
+      .open<ConfirmDialog, { titre: string; message: string; bouton: string }, boolean>(ConfirmDialog, {
+        data: {
+          titre: 'Supprimer l’équipement',
+          message: `Supprimer « ${e.nom} » ? Cette action est définitive.`,
+          bouton: 'Supprimer',
+        },
+      })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (!ok) return;
+        this.service.supprimer(e.id).subscribe({
+          next: () => {
+            if (this.donnees().length === 1 && this.pageIndex > 0) this.pageIndex--;
+            this.snack.open('Équipement supprimé.', 'OK', { duration: 3000 });
+            this.declencheur.next();
+          },
+          error: (err) => this.snack.open(messageErreur(err), 'Fermer', { duration: 7000 }),
+        });
+      });
   }
 }
