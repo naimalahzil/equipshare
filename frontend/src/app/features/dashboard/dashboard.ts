@@ -58,11 +58,14 @@ const RACCOURCIS: Record<Role, Raccourci[]> = {
     { libelle: 'Équipements et maintenance', lien: '/equipements', icone: 'precision_manufacturing' },
     { libelle: 'Quotas des projets', lien: '/projets', icone: 'folder_open' },
     { libelle: 'Nouvelle réservation', lien: '/reservations/nouvelle', icone: 'add_circle' },
+    { libelle: 'Journal d’audit', lien: '/journal', icone: 'history' },
   ],
   ADMIN: [
     { libelle: 'Équipements', lien: '/equipements', icone: 'precision_manufacturing' },
     { libelle: 'Projets', lien: '/projets', icone: 'folder_open' },
     { libelle: 'Réservations', lien: '/reservations', icone: 'event_available' },
+    { libelle: 'Utilisateurs', lien: '/utilisateurs', icone: 'group' },
+    { libelle: 'Journal d’audit', lien: '/journal', icone: 'history' },
   ],
 };
 

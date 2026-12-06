@@ -7,7 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, combineLatest, distinctUntilChanged, map, of, startWith, switchMap, tap } from 'rxjs';
 import { EquipementService } from '../../core/api/equipement.service';
 import { ProjetService } from '../../core/api/projet.service';
@@ -146,6 +146,7 @@ export class ReservationForm {
   private readonly projetService = inject(ProjetService);
   private readonly service = inject(ReservationService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly snack = inject(MatSnackBar);
 
   protected readonly equipements = signal<Equipement[]>([]);
@@ -200,7 +201,12 @@ export class ReservationForm {
     this.equipementService
       .lister({ q: '', statut: 'DISPONIBLE', labo: null, page: 0, size: 100, sort: 'nom,asc' })
       .subscribe({
-        next: (p) => this.equipements.set(p.contenu),
+        next: (p) => {
+          this.equipements.set(p.contenu);
+          // Présélection depuis le catalogue : /reservations/nouvelle?equipementId=3
+          const id = Number(this.route.snapshot.queryParamMap.get('equipementId'));
+          if (id && p.contenu.some((e) => e.id === id)) this.form.controls.equipementId.setValue(id);
+        },
         error: (e) => this.erreur.set(messageErreur(e)),
       });
 

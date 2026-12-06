@@ -12,6 +12,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSortModule, Sort } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
+import { RouterLink } from '@angular/router';
 import {
   Subject, catchError, debounceTime, distinctUntilChanged, merge, of, switchMap, tap,
 } from 'rxjs';
@@ -32,7 +33,7 @@ const LIBELLES_STATUT: Record<StatutEquipement, string> = {
 @Component({
   selector: 'app-equipements',
   imports: [
-    ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatIconModule,
+    RouterLink, ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatIconModule,
     MatButtonModule, MatTableModule, MatSortModule, MatPaginatorModule, MatProgressBarModule,
   ],
   template: `
@@ -110,6 +111,13 @@ const LIBELLES_STATUT: Record<StatutEquipement, string> = {
           <ng-container matColumnDef="actions">
             <th mat-header-cell *matHeaderCellDef>Actions</th>
             <td mat-cell *matCellDef="let e" class="actions">
+              @if (peutReserver() && e.statut === 'DISPONIBLE') {
+                <a mat-icon-button routerLink="/reservations/nouvelle" [queryParams]="{ equipementId: e.id }"
+                   title="Réserver" [attr.aria-label]="'Réserver ' + e.nom">
+                  <mat-icon>event_available</mat-icon>
+                </a>
+              }
+              @if (peutGerer()) {
               <button mat-icon-button (click)="ouvrirFormulaire(e)"
                       [attr.aria-label]="'Modifier ' + e.nom" title="Modifier">
                 <mat-icon>edit</mat-icon>
@@ -122,6 +130,7 @@ const LIBELLES_STATUT: Record<StatutEquipement, string> = {
                       [attr.aria-label]="'Supprimer ' + e.nom" title="Supprimer">
                 <mat-icon>delete</mat-icon>
               </button>
+              }
             </td>
           </ng-container>
 
@@ -163,9 +172,10 @@ export class Equipements {
   protected readonly statuts: StatutEquipement[] = ['DISPONIBLE', 'EN_MAINTENANCE', 'HORS_SERVICE'];
   // Les boutons sont un confort : le backend refuse de toute façon les rôles non autorisés.
   protected readonly peutGerer = computed(() => this.auth.hasRole('RESPONSABLE', 'ADMIN'));
+  protected readonly peutReserver = computed(() => this.auth.hasRole('ETUDIANT', 'ENCADRANT', 'RESPONSABLE'));
   protected readonly colonnes = computed(() => {
     const base = ['nom', 'reference', 'laboratoireNom', 'statut', 'dureeMaxHeures', 'responsableNom'];
-    return this.peutGerer() ? [...base, 'actions'] : base;
+    return this.peutGerer() || this.peutReserver() ? [...base, 'actions'] : base;
   });
 
   protected readonly recherche = new FormControl('', { nonNullable: true });

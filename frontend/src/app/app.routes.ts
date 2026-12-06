@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/auth/auth.guard';
+import { authGuard, roleGuard } from './core/auth/auth.guard';
 
 export const routes: Routes = [
   {
@@ -27,6 +27,16 @@ export const routes: Routes = [
       {
         path: 'reservations',
         loadComponent: () => import('./features/reservations/reservations').then((m) => m.Reservations),
+      },
+      {
+        path: 'utilisateurs',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () => import('./features/utilisateurs/utilisateurs').then((m) => m.Utilisateurs),
+      },
+      {
+        path: 'journal',
+        canActivate: [roleGuard('RESPONSABLE', 'ADMIN')],
+        loadComponent: () => import('./features/journal/journal').then((m) => m.Journal),
       },
       {
         path: 'projets',

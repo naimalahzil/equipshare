@@ -21,6 +21,8 @@ const MENU: Entree[] = [
   { libelle: 'Équipements', lien: '/equipements', icone: 'precision_manufacturing' },
   { libelle: 'Projets', lien: '/projets', icone: 'folder_open' },
   { libelle: 'Réservations', lien: '/reservations', icone: 'event_available' },
+  { libelle: 'Utilisateurs', lien: '/utilisateurs', icone: 'group', roles: ['ADMIN'] },
+  { libelle: 'Journal d’audit', lien: '/journal', icone: 'history', roles: ['RESPONSABLE', 'ADMIN'] },
 ];
 
 const LIBELLES_ROLE: Record<Role, string> = {
