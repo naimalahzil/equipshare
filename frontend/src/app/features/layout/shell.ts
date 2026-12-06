@@ -1,15 +1,17 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, computed, inject } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { map } from 'rxjs';
+import { map, timer } from 'rxjs';
+import { NotificationService } from '../../core/api/notification.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { Role } from '../../core/models/models';
+import { NotificationsBell } from './notifications-bell';
 
 interface Entree { libelle: string; lien: string; icone: string; roles?: Role[]; }
 
@@ -33,6 +35,7 @@ const LIBELLES_ROLE: Record<Role, string> = {
   imports: [
     RouterOutlet, RouterLink, RouterLinkActive,
     MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule, MatButtonModule,
+    NotificationsBell,
   ],
   template: `
     <mat-sidenav-container class="conteneur">
@@ -58,6 +61,7 @@ const LIBELLES_ROLE: Record<Role, string> = {
             </button>
           }
           <span class="espace"></span>
+          <app-notifications-bell />
           <span class="identite">{{ nom() }}</span>
           <span class="role">{{ roleLibelle() }}</span>
           <button mat-icon-button (click)="auth.logout()" aria-label="Se déconnecter">
@@ -73,13 +77,14 @@ const LIBELLES_ROLE: Record<Role, string> = {
     mat-sidenav { width: 15rem; }
     .marque { padding: 1.25rem 1rem; font-size: 1.25rem; font-weight: 600; }
     .espace { flex: 1; }
-    .identite { margin-right: .75rem; }
+    .identite { margin: 0 .75rem 0 .5rem; }
     .role { opacity: .7; font-size: .875rem; margin-right: .5rem; }
     .actif { background: color-mix(in srgb, currentColor 10%, transparent); }
   `,
 })
 export class Shell {
   protected readonly auth = inject(AuthService);
+  private readonly notifications = inject(NotificationService);
   private readonly bp = inject(BreakpointObserver);
 
   protected readonly mobile = toSignal(
@@ -97,4 +102,10 @@ export class Shell {
     const r = this.auth.role();
     return r ? LIBELLES_ROLE[r] : '';
   });
+
+  constructor() {
+    // Rafraîchissement régulier des notifications (polling toutes les 30 s)
+    timer(0, 30_000).pipe(takeUntilDestroyed()).subscribe(() => this.notifications.charger());
+    inject(DestroyRef).onDestroy(() => this.notifications.liste.set([]));
+  }
 }
