@@ -76,7 +76,7 @@ Le jeton est valable 24 heures. L'API ne conserve aucune session.
 |---|---|
 | Authentification | `/auth/login`, `/auth/me` |
 | Comptes (ADMIN) | `/utilisateurs` |
-| Équipements | `/equipements`, `/equipements/{id}/maintenances`, `/laboratoires` |
+| Équipements | `/equipements`, `/equipements/{id}/maintenances`, `/equipements/{id}/disponibilites?date=`, `/equipements/responsables`, `/laboratoires` |
 | Projets | `/projets`, `/projets/etudiants`, `/projets/{id}/membres/{userId}`, `/projets/{id}/quota` |
 | Réservations | `/reservations` et les actions `valider-encadrant`, `confirmer`, `refuser`, `demarrer`, `terminer`, `annuler` |
 | Suivi | `/notifications`, `/journal`, `/dashboard/stats`, `/dashboard/occupation`, `/dashboard/heures-par-projet` |
@@ -103,5 +103,4 @@ Clic droit sur la classe > `Run As > JUnit Test`.
 - MariaDB 10.4 est inférieure à la version minimale officiellement prise en charge par Hibernate (10.6).
 - Les membres d'un projet sont des étudiants : un RESPONSABLE ne peut donc pas réserver.
 - Le taux d'occupation suppose 8 heures d'ouverture par jour, tous les jours du mois.
-- La consultation des disponibilités d'un équipement par date n'est pas encore disponible.
 - L'annulation automatique des réservations non démarrées n'est pas implémentée.
