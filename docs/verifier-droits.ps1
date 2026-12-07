@@ -42,56 +42,74 @@ function Test-Expect($status, $expect) {
 
 function T($m, $p, $e, $b = $null) { [pscustomobject]@{ M = $m; P = $p; E = $e; B = $b } }
 
-$quota = '{"quotaHeures":5}'
+$quota   = '{"quotaHeures":5}'
+# Corps VALIDES : une validation (400) ne doit pas masquer un controle d'acces manquant.
+# Pour un role refuse, la reponse attendue est 403. Si un 2xx apparait, un objet "test droits" a ete cree.
+$eqOk    = '{"nom":"Test droits","reference":"TEST-DROITS-001","description":"","statut":"DISPONIBLE","dureeMaxHeures":1,"delaiMinPrevenanceHeures":0,"laboratoireId":1,"responsableId":2}'
+$projOk  = '{"titre":"Test droits","description":"","quotaHeures":5,"dateDebut":"2026-01-01","dateFin":"2026-12-31"}'
+$resaOk  = '{"equipementId":1,"projetId":1,"debut":"2030-01-01T10:00","fin":"2030-01-01T11:00","objet":"Test droits"}'
+$userOk  = '{"nom":"Test","prenom":"Droits","email":"test.droits@ecole.ma","motDePasse":"Test12345","role":"ETUDIANT"}'
+$maintOk = '{"dateDebut":"2030-01-01T08:00","dateFin":"2030-01-01T09:00","motif":"Test droits"}'
 
 # OK = 2xx | DENIED = 403 | UNAUTH = 401 | ALLOWED = autorise (400/404/409 attendus avec ces donnees factices)
 $tests = [ordered]@{
   ETUDIANT = @(
-    (T GET   '/auth/me' 'OK'),
-    (T GET   '/equipements' 'OK'),
-    (T GET   '/utilisateurs' 'DENIED'),
-    (T POST  '/equipements' 'DENIED' '{}'),
-    (T GET   '/equipements/responsables' 'DENIED'),
-    (T POST  '/projets' 'DENIED' '{}'),
-    (T PATCH '/projets/999999/quota' 'DENIED' $quota),
-    (T PATCH '/reservations/999999/valider-encadrant' 'DENIED'),
-    (T PATCH '/reservations/999999/confirmer' 'DENIED'),
-    (T GET   '/journal' 'DENIED'),
-    (T GET   '/dashboard/occupation' 'DENIED'),
-    (T POST  '/reservations' 'ALLOWED' '{}')
+    (T GET    '/auth/me' 'OK'),
+    (T GET    '/equipements' 'OK'),
+    (T GET    '/utilisateurs' 'DENIED'),
+    (T POST   '/utilisateurs' 'DENIED' $userOk),
+    (T POST   '/equipements' 'DENIED' $eqOk),
+    (T DELETE '/equipements/999999' 'DENIED'),
+    (T POST   '/equipements/1/maintenances' 'DENIED' $maintOk),
+    (T GET    '/equipements/responsables' 'DENIED'),
+    (T POST   '/projets' 'DENIED' $projOk),
+    (T POST   '/projets/999999/membres/1' 'DENIED'),
+    (T PATCH  '/projets/999999/quota' 'DENIED' $quota),
+    (T PATCH  '/reservations/999999/valider-encadrant' 'DENIED'),
+    (T PATCH  '/reservations/999999/confirmer' 'DENIED'),
+    (T PATCH  '/reservations/999999/demarrer' 'DENIED'),
+    (T GET    '/journal' 'DENIED'),
+    (T GET    '/dashboard/occupation' 'DENIED'),
+    (T POST   '/reservations' 'ALLOWED' '{}')
   )
   ENCADRANT = @(
-    (T GET   '/equipements' 'OK'),
-    (T GET   '/utilisateurs' 'DENIED'),
-    (T POST  '/equipements' 'DENIED' '{}'),
-    (T POST  '/projets' 'ALLOWED' '{}'),
-    (T PATCH '/projets/999999/quota' 'DENIED' $quota),
-    (T PATCH '/reservations/999999/valider-encadrant' 'ALLOWED'),
-    (T PATCH '/reservations/999999/confirmer' 'DENIED'),
-    (T GET   '/journal' 'DENIED'),
-    (T GET   '/dashboard/occupation' 'DENIED')
+    (T GET    '/equipements' 'OK'),
+    (T GET    '/utilisateurs' 'DENIED'),
+    (T POST   '/utilisateurs' 'DENIED' $userOk),
+    (T POST   '/equipements' 'DENIED' $eqOk),
+    (T DELETE '/equipements/999999' 'DENIED'),
+    (T POST   '/equipements/1/maintenances' 'DENIED' $maintOk),
+    (T POST   '/projets' 'ALLOWED' '{}'),
+    (T PATCH  '/projets/999999/quota' 'DENIED' $quota),
+    (T PATCH  '/reservations/999999/valider-encadrant' 'ALLOWED'),
+    (T PATCH  '/reservations/999999/confirmer' 'DENIED'),
+    (T GET    '/journal' 'DENIED'),
+    (T GET    '/dashboard/occupation' 'DENIED')
   )
   RESPONSABLE = @(
-    (T GET   '/equipements' 'OK'),
-    (T GET   '/utilisateurs' 'DENIED'),
-    (T POST  '/equipements' 'ALLOWED' '{}'),
-    (T POST  '/projets' 'DENIED' '{}'),
-    (T PATCH '/projets/999999/quota' 'ALLOWED' $quota),
-    (T PATCH '/reservations/999999/valider-encadrant' 'DENIED'),
-    (T PATCH '/reservations/999999/confirmer' 'ALLOWED'),
-    (T GET   '/journal' 'OK'),
-    (T GET   '/dashboard/occupation' 'OK')
+    (T GET    '/equipements' 'OK'),
+    (T GET    '/utilisateurs' 'DENIED'),
+    (T POST   '/utilisateurs' 'DENIED' $userOk),
+    (T POST   '/equipements' 'ALLOWED' '{}'),
+    (T DELETE '/equipements/999999' 'ALLOWED'),
+    (T POST   '/projets' 'DENIED' $projOk),
+    (T POST   '/projets/999999/membres/1' 'DENIED'),
+    (T PATCH  '/projets/999999/quota' 'ALLOWED' $quota),
+    (T PATCH  '/reservations/999999/valider-encadrant' 'DENIED'),
+    (T PATCH  '/reservations/999999/confirmer' 'ALLOWED'),
+    (T GET    '/journal' 'OK'),
+    (T GET    '/dashboard/occupation' 'OK')
   )
   ADMIN = @(
-    (T GET   '/equipements' 'OK'),
-    (T GET   '/utilisateurs' 'OK'),
-    (T POST  '/equipements' 'ALLOWED' '{}'),
-    (T POST  '/projets' 'DENIED' '{}'),
-    (T PATCH '/projets/999999/quota' 'ALLOWED' $quota),
-    (T POST  '/reservations' 'DENIED' '{}'),
-    (T PATCH '/reservations/999999/confirmer' 'DENIED'),
-    (T GET   '/journal' 'OK'),
-    (T GET   '/dashboard/occupation' 'OK')
+    (T GET    '/equipements' 'OK'),
+    (T GET    '/utilisateurs' 'OK'),
+    (T POST   '/equipements' 'ALLOWED' '{}'),
+    (T POST   '/projets' 'DENIED' $projOk),
+    (T PATCH  '/projets/999999/quota' 'ALLOWED' $quota),
+    (T POST   '/reservations' 'DENIED' $resaOk),
+    (T PATCH  '/reservations/999999/confirmer' 'DENIED'),
+    (T GET    '/journal' 'OK'),
+    (T GET    '/dashboard/occupation' 'OK')
   )
 }
 
